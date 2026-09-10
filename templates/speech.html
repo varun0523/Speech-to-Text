@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+```
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>Medical Speech To Text</title>
+
+<style>
+
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+
+        font-family:
+            -apple-system,
+            BlinkMacSystemFont,
+            "Segoe UI",
+            Roboto,
+            Arial,
+            sans-serif;
+
+        min-height: 100vh;
+
+        background:
+            linear-gradient(
+                135deg,
+                #eef6ff 0%,
+                #f8fbff 50%,
+                #eefaf7 100%
+            );
+
+        color: #1f2937;
+
+        display: flex;
+
+        justify-content: center;
+
+        align-items: center;
+
+        padding: 30px;
+
+    }
+
+
+    /* Main Container */
+
+    .app-container {
+
+        width: 100%;
+
+        max-width: 850px;
+
+    }
+
+
+    /* Header */
+
+    .header {
+
+        display: flex;
+
+        justify-content: space-between;
+
+        align-items: center;
+
+        margin-bottom: 25px;
+
+    }
+
+
+    .brand {
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 12px;
+
+    }
+
+
+    .brand-icon {
+
+        width: 46px;
+
+        height: 46px;
+
+        border-radius: 12px;
+
+        background: #2563eb;
+
+        color: white;
+
+        display: flex;
+
+        justify-content: center;
+
+        align-items: center;
+
+        font-size: 22px;
+
+        font-weight: bold;
+
+    }
+
+
+    .brand-name {
+
+        font-size: 21px;
+
+        font-weight: 700;
+
+        color: #111827;
+
+    }
+
+
+    .brand-subtitle {
+
+        font-size: 12px;
+
+        color: #6b7280;
+
+        margin-top: 2px;
+
+    }
+
+
+    .system-status {
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 7px;
+
+        font-size: 13px;
+
+        color: #059669;
+
+        background: #ecfdf5;
+
+        padding: 8px 13px;
+
+        border-radius: 20px;
+
+        border: 1px solid #d1fae5;
+
+    }
+
+
+    .status-dot {
+
+        width: 8px;
+
+        height: 8px;
+
+        border-radius: 50%;
+
+        background: #10b981;
+
+    }
+
+
+    /* Card */
+
+    .main-card {
+
+        background: white;
+
+        border-radius: 20px;
+
+        padding: 42px;
+
+        box-shadow:
+            0 20px 50px rgba(15, 23, 42, 0.08);
+
+        border: 1px solid #e5e7eb;
+
+    }
+
+
+    .title-section {
+
+        text-align: center;
+
+        margin-bottom: 35px;
+
+    }
+
+
+    .title-section h1 {
+
+        font-size: 30px;
+
+        color: #111827;
+
+        margin-bottom: 9px;
+
+    }
+
+
+    .title-section p {
+
+        color: #6b7280;
+
+        font-size: 15px;
+
+    }
+
+
+    /* Language */
+
+    .language-section {
+
+        margin-bottom: 30px;
+
+    }
+
+
+    .language-section label {
+
+        display: block;
+
+        font-size: 14px;
+
+        font-weight: 600;
+
+        color: #374151;
+
+        margin-bottom: 8px;
+
+    }
+
+
+    .language-select {
+
+        width: 100%;
+
+        padding: 13px 15px;
+
+        border-radius: 10px;
+
+        border: 1px solid #d1d5db;
+
+        background: white;
+
+        font-size: 15px;
+
+        color: #374151;
+
+        outline: none;
+
+        cursor: pointer;
+
+        transition: 0.2s;
+
+    }
+
+
+    .language-select:focus {
+
+        border-color: #2563eb;
+
+        box-shadow:
+            0 0 0 3px rgba(37, 99, 235, 0.1);
+
+    }
+
+
+    /* Recording Area */
+
+    .recording-area {
+
+        display: flex;
+
+        flex-direction: column;
+
+        align-items: center;
+
+        padding: 25px 0 35px;
+
+    }
+
+
+    .mic-circle {
+
+        width: 100px;
+
+        height: 100px;
+
+        border-radius: 50%;
+
+        background: #eff6ff;
+
+        border: 1px solid #dbeafe;
+
+        display: flex;
+
+        justify-content: center;
+
+        align-items: center;
+
+        font-size: 42px;
+
+        margin-bottom: 20px;
+
+        transition: 0.3s;
+
+    }
+
+
+    .mic-circle.recording {
+
+        background: #fef2f2;
+
+        border-color: #fecaca;
+
+        animation: pulse 1.5s infinite;
+
+    }
+
+
+    @keyframes pulse {
+
+        0% {
+
+            box-shadow:
+                0 0 0 0 rgba(239, 68, 68, 0.3);
+
+        }
+
+        70% {
+
+            box-shadow:
+                0 0 0 18px rgba(239, 68, 68, 0);
+
+        }
+
+        100% {
+
+            box-shadow:
+                0 0 0 0 rgba(239, 68, 68, 0);
+
+        }
+
+    }
+
+
+    .recording-status {
+
+        font-size: 14px;
+
+        color: #6b7280;
+
+        margin-bottom: 18px;
+
+    }
+
+
+    /* Buttons */
+
+    .button-group {
+
+        display: flex;
+
+        gap: 12px;
+
+        justify-content: center;
+
+    }
+
+
+    button {
+
+        border: none;
+
+        border-radius: 10px;
+
+        padding: 13px 25px;
+
+        font-size: 15px;
+
+        font-weight: 600;
+
+        cursor: pointer;
+
+        transition: all 0.2s;
+
+    }
+
+
+    .start-button {
+
+        background: #2563eb;
+
+        color: white;
+
+    }
+
+
+    .start-button:hover {
+
+        background: #1d4ed8;
+
+        transform: translateY(-1px);
+
+    }
+
+
+    .stop-button {
+
+        background: #ef4444;
+
+        color: white;
+
+    }
+
+
+    .stop-button:hover {
+
+        background: #dc2626;
+
+    }
+
+
+    button:disabled {
+
+        opacity: 0.45;
+
+        cursor: not-allowed;
+
+        transform: none;
+
+    }
+
+
+    /* Transcript */
+
+    .transcript-header {
+
+        display: flex;
+
+        justify-content: space-between;
+
+        align-items: center;
+
+        margin-bottom: 10px;
+
+    }
+
+
+    .transcript-header h3 {
+
+        font-size: 16px;
+
+        color: #111827;
+
+    }
+
+
+    .clear-button {
+
+        background: transparent;
+
+        color: #6b7280;
+
+        padding: 5px 8px;
+
+        font-size: 13px;
+
+    }
+
+
+    .clear-button:hover {
+
+        color: #2563eb;
+
+        background: #eff6ff;
+
+    }
+
+
+    .transcript-box {
+
+        min-height: 180px;
+
+        border: 1px solid #e5e7eb;
+
+        border-radius: 12px;
+
+        background: #f9fafb;
+
+        padding: 18px;
+
+        color: #374151;
+
+        font-size: 17px;
+
+        line-height: 1.7;
+
+        white-space: pre-wrap;
+
+        overflow-wrap: break-word;
+
+    }
+
+
+    .placeholder {
+
+        color: #9ca3af;
+
+    }
+
+
+    /* Footer */
+
+    .footer {
+
+        text-align: center;
+
+        margin-top: 20px;
+
+        font-size: 12px;
+
+        color: #6b7280;
+
+    }
+
+
+    /* Mobile */
+
+    @media (max-width: 600px) {
+
+        body {
+
+            padding: 15px;
+
+        }
+
+        .main-card {
+
+            padding: 25px 20px;
+
+        }
+
+        .header {
+
+            align-items: flex-start;
+
+        }
+
+        .system-status {
+
+            font-size: 11px;
+
+            padding: 7px 9px;
+
+        }
+
+        .title-section h1 {
+
+            font-size: 25px;
+
+        }
+
+        .button-group {
+
+            flex-direction: column;
+
+            width: 100%;
+
+        }
+
+        button {
+
+            width: 100%;
+
+        }
+
+    }
+
+</style>
+
+
+</head>
+
+<body>
+
+<div class="app-container">
+<div class="header">
+    <div class="brand">
+        <div class="brand-icon">
+            🎙
+        </div>
+
+        <div>
+            <div class="brand-name">
+                SpeechAI
+            </div>
+
+            <div class="brand-subtitle">
+                Medical Speech Recognition
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="system-status">
+        <span class="status-dot"></span>
+        System Ready
+    </div>
+</div>
+
+<div class="main-card">
+
+    <div class="title-section">
+        <h1>
+            Medical Speech To Text
+        </h1>
+
+        <p>
+            Convert your speech into text using AI
+        </p>
+
+    </div>
+
+
+    <div class="language-section">
+        <label for="language">
+            Language
+        </label>
+
+
+        <select
+            id="language"
+            class="language-select">
+
+            <option value="te">
+                Telugu
+            </option>
+
+            <option value="hi">
+                Hindi
+            </option>
+
+        </select>
+
+    </div>
+
+
+    <!-- Recording -->
+
+    <div class="recording-area">
+
+
+        <div
+            id="micCircle"
+            class="mic-circle">
+
+            🎙️
+
+        </div>
+
+
+        <div
+            id="status"
+            class="recording-status">
+
+            Ready to record
+
+        </div>
+
+
+        <div class="button-group">
+
+
+            <button
+                id="startBtn"
+                class="start-button">
+
+                🎙 Start Recording
+
+            </button>
+
+
+            <button
+                id="stopBtn"
+                class="stop-button"
+                disabled>
+
+                ■ Stop Recording
+
+            </button>
+
+
+        </div>
+
+    </div>
+
+
+    <!-- Transcript -->
+
+    <div class="transcript-header">
+
+        <h3>
+            Transcript
+        </h3>
+
+
+        <button
+            id="clearBtn"
+            class="clear-button">
+
+            Clear
+
+        </button>
+
+    </div>
+
+
+    <div
+        id="transcript"
+        class="transcript-box">
+
+        <span class="placeholder">
+            Your transcription will appear here...
+        </span>
+
+    </div>
+
+
+</div>
+
+
+<!-- Footer -->
+
+<div class="footer">
+
+    🔒 Audio is processed for transcription and is not
+    permanently stored by this interface.
+
+</div>
+
+
+</div>
+
+<script>
+
+
+let mediaRecorder;
+
+let audioChunks = [];
+
+
+const startBtn =
+    document.getElementById("startBtn");
+
+const stopBtn =
+    document.getElementById("stopBtn");
+
+const clearBtn =
+    document.getElementById("clearBtn");
+
+const status =
+    document.getElementById("status");
+
+const transcript =
+    document.getElementById("transcript");
+
+const languageSelect =
+    document.getElementById("language");
+
+const micCircle =
+    document.getElementById("micCircle");
+
+
+// =====================================================
+// START RECORDING
+// =====================================================
+
+startBtn.onclick = async function () {
+
+    try {
+
+        const stream =
+            await navigator.mediaDevices
+                .getUserMedia({
+                    audio: true
+                });
+
+
+        audioChunks = [];
+
+
+        mediaRecorder =
+            new MediaRecorder(stream);
+
+
+        mediaRecorder.ondataavailable =
+            function (event) {
+
+                if (event.data.size > 0) {
+
+                    audioChunks.push(event.data);
+
+                }
+
+            };
+
+
+        mediaRecorder.onstop =
+            async function () {
+
+                status.innerText =
+                    "Processing audio...";
+
+                micCircle.classList.remove(
+                    "recording"
+                );
+
+
+                transcript.innerHTML =
+                    '<span class="placeholder">' +
+                    'Processing your speech...' +
+                    '</span>';
+
+
+                const audioBlob =
+                    new Blob(
+                        audioChunks,
+                        {
+                            type: "audio/webm"
+                        }
+                    );
+
+
+                const formData =
+                    new FormData();
+
+
+                formData.append(
+                    "audio",
+                    audioBlob,
+                    "recording.webm"
+                );
+
+
+                formData.append(
+                    "language",
+                    languageSelect.value
+                );
+
+
+                try {
+
+                    const response =
+                        await fetch(
+                            "/api/speechtotext/",
+                            {
+                                method: "POST",
+                                body: formData
+                            }
+                        );
+
+
+                    const data =
+                        await response.json();
+
+
+                    console.log(
+                        "Django response:",
+                        data
+                    );
+
+
+                    if (response.ok) {
+
+                        transcript.innerText =
+                            data.text ||
+                            "No transcription returned.";
+
+                        status.innerText =
+                            "Transcription completed";
+
+                    }
+
+                    else {
+
+                        transcript.innerText =
+                            data.error ||
+                            "Transcription failed.";
+
+                        status.innerText =
+                            "Transcription failed";
+
+                    }
+
+
+                }
+
+                catch (error) {
+
+                    console.error(
+                        "Request error:",
+                        error
+                    );
+
+
+                    transcript.innerText =
+                        "Unable to connect to Django.";
+
+                    status.innerText =
+                        "Connection Error";
+
+                }
+
+            };
+
+
+        mediaRecorder.start();
+
+
+        startBtn.disabled = true;
+
+        stopBtn.disabled = false;
+
+        languageSelect.disabled = true;
+
+
+        micCircle.classList.add(
+            "recording"
+        );
+
+
+        status.innerText =
+            "Recording... Speak now";
+
+
+        transcript.innerHTML =
+            '<span class="placeholder">' +
+            'Listening to your voice...' +
+            '</span>';
+
+    }
+
+
+    catch (error) {
+
+        console.error(
+            "Microphone error:",
+            error
+        );
+
+
+        status.innerText =
+            "Microphone permission denied.";
+
+    }
+
+};
+
+
+// =====================================================
+// STOP RECORDING
+// =====================================================
+
+stopBtn.onclick = function () {
+
+    if (mediaRecorder) {
+
+        mediaRecorder.stop();
+
+
+        mediaRecorder.stream
+            .getTracks()
+            .forEach(
+                track => track.stop()
+            );
+
+
+        startBtn.disabled = false;
+
+        stopBtn.disabled = true;
+
+        languageSelect.disabled = false;
+
+
+        status.innerText =
+            "Processing audio...";
+
+    }
+
+};
+
+
+// =====================================================
+// CLEAR TRANSCRIPT
+// =====================================================
+
+clearBtn.onclick = function () {
+
+    transcript.innerHTML =
+        '<span class="placeholder">' +
+        'Your transcription will appear here...' +
+        '</span>';
+
+    status.innerText =
+        "Ready to record";
+
+};
+
+
+</script>
+
+</body>
+
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+{% comment %} <!DOCTYPE html>
+
+<html>
+<head>
+<title>Speech To Text</title>
+<style>
+
+    body {
+        font-family: Arial, sans-serif;
+        max-width: 700px;
+        margin: 50px auto;
+    }
+
+    h1 {
+        margin-bottom: 25px;
+    }
+
+    label {
+        font-weight: bold;
+    }
+
+    select {
+        padding: 10px;
+        margin: 10px 0;
+        font-size: 16px;
+    }
+
+    button {
+        padding: 12px 20px;
+        margin-right: 10px;
+        cursor: pointer;
+        font-size: 15px;
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    #status {
+        margin-top: 20px;
+        font-weight: bold;
+    }
+
+    #transcript {
+        margin-top: 20px;
+        padding: 15px;
+        border: 1px solid #ccc;
+        min-height: 100px;
+        white-space: pre-wrap;
+        font-size: 18px;
+    }
+
+</style>
+
+
+</head>
+
+<body>
+<h1>Speech To Text</h1>
+
+<!-- Language Selection -->
+
+<label for="language">
+    Select Language:
+</label>
+
+<br>
+<select id="language">
+    <option value="te">
+        Telugu
+    </option>
+    <option value="hi">
+        Hindi
+    </option>
+</select>
+<br><br>
+
+
+<!-- Recording Buttons -->
+
+<button id="startBtn">
+    Start Recording
+</button>
+<button id="stopBtn" disabled>
+    Stop Recording
+</button>
+
+
+<!-- Status -->
+<div id="status">
+    Ready
+</div>
+
+<!-- Transcript -->
+<h3>
+    Transcript
+</h3>
+<div id="transcript">
+    Your transcript will appear here...
+</div>
+
+<script>
+let mediaRecorder;
+let audioChunks = [];
+
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
+
+const status = document.getElementById("status");
+const transcript = document.getElementById("transcript");
+
+const languageSelect =
+    document.getElementById("language");
+
+
+startBtn.onclick = async function () {
+    try {
+        const stream =await navigator.mediaDevices.getUserMedia({audio: true});
+        audioChunks = [];
+        mediaRecorder =new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable =
+            function (event) {
+                if (event.data.size > 0) {
+                    audioChunks.push(event.data);
+                }
+            };
+
+
+        mediaRecorder.onstop =
+            async function () {
+                status.innerText ="Processing audio...";
+                transcript.innerText ="Please wait...";
+                const audioBlob =
+                    new Blob(audioChunks,
+                        {
+                            type: "audio/webm"
+                        }
+                    );
+
+                console.log("Audio size:",audioBlob.size,"bytes");
+                const formData =new FormData();
+                formData.append("audio",audioBlob,"recording.webm");
+                const selectedLanguage =languageSelect.value;
+                formData.append("language",selectedLanguage);
+                console.log("Language:",selectedLanguage);
+
+                try {
+                    const response =
+                        await fetch("/api/speechtotext/",
+                            {
+                                method: "POST",
+                                body: formData
+                            }
+                        );
+
+
+                    const data =await response.json();
+                    console.log("Django response:",data);
+
+                    if (response.ok) {
+                        transcript.innerText =data.text || "No transcription returned.";
+                        status.innerText ="Transcription completed";
+
+                    }
+
+                    else {
+                        transcript.innerText =data.error ||"Transcription failed.";
+                        status.innerText ="Error";
+                    }
+
+                } catch (error) {
+                    console.error("Request error:",error);
+                    transcript.innerText ="Unable to connect to Django.";
+                    status.innerText ="Connection Error";
+                }
+            };
+
+        mediaRecorder.start();
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        languageSelect.disabled = true;
+        status.innerText ="Recording... Speak now";
+        transcript.innerText ="Listening...";
+    }
+    catch (error) {
+        console.error("Microphone error:", error);
+        status.innerText ="Microphone permission denied or unavailable.";}
+};
+
+
+
+stopBtn.onclick = function () {
+    if (mediaRecorder) {
+        mediaRecorder.stop();
+        mediaRecorder.stream.getTracks().forEach(track => track.stop());
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        languageSelect.disabled = false;
+        status.innerText ="Processing audio...";
+    }
+};
+
+</script>
+</body>
+</html> {% endcomment %}
