@@ -45,49 +45,67 @@ class IndicConformerService:
         audio = audio.reshape(-1)
         return torch.tensor(audio,dtype=torch.float32)
 
-    def transcribe(self, audio_file, language):
+    
+# def transcribe_samples(self, audio_samples, language="te"):
+#     """
+#     Transcribe an already-preprocessed 16 kHz mono
+#     Float32 audio segment.
+#     """
+
+#     audio = np.asarray(audio_samples, dtype=np.float32)
+
+#     if audio.size == 0:
+#         return ""
+
+#     wav = torch.from_numpy(
+#         audio.copy()
+#     ).unsqueeze(0)
+
+#     with torch.inference_mode():
+#         transcription = self.model(
+#             wav,
+#             language,
+#             "ctc"
+#         )
+
+#     return transcription
+
+
+    
+    def transcribe(self, audio_file, language="te"):
+        """
+        Existing batch transcription API.
+        """
+
         wav = self.convert_to_16khz_mono(audio_file)
-        # IndicConformer expects [batch, samples]
         wav = wav.unsqueeze(0)
+
         with torch.inference_mode():
-            transcription = self.model(wav,language,"ctc")
+            transcription = self.model(wav, language, "ctc")
+
         return transcription
 
 
+    def transcribe_samples(self, audio_samples, language="te"):
+        """
+        Live transcription of an already-preprocessed
+        16 kHz mono Float32 audio window.
+        """
 
+        audio = np.asarray(audio_samples, dtype=np.float32)
 
+        if audio.size == 0:
+            return ""
 
+        wav = torch.from_numpy(audio.copy()).unsqueeze(0)
 
+        print("Starting IndicConformer inference...")
+        print("Audio duration:", round(len(audio) / 16000, 2), "seconds")
 
+        with torch.inference_mode():
+            transcription = self.model(wav, language, "ctc")
 
+        print("Transcription output type:", type(transcription))
+        print("Transcription output:", transcription)
 
-# import torch
-# import soundfile as sf
-# from transformers import AutoModel
-
-
-# class IndicConformerService:
-#     MODEL_NAME = "ai4bharat/indic-conformer-600m-multilingual"
-
-#     def __init__(self):
-#         print("Loading IndicConformer...")
-#         self.model = AutoModel.from_pretrained(self.MODEL_NAME,trust_remote_code=True)
-#         self.model.eval()
-#         print("IndicConformer loaded successfully!")
-#     def transcribe(self, audio_file, language):
-#         # Read uploaded audio
-#         audio, sample_rate = sf.read(audio_file)
-#         # Convert to PyTorch tensor
-#         wav = torch.tensor(audio, dtype=torch.float32)
-#         # Convert stereo → mono
-#         if wav.ndim > 1:
-#             wav = wav.mean(dim=1)
-#         # Add channel dimension
-#         wav = wav.unsqueeze(0)
-#         # IndicConformer expects 16 kHz
-#         if sample_rate != 16000:
-#             raise ValueError(f"Expected 16000 Hz audio, received {sample_rate} Hz")
-#         # Run model
-#         with torch.no_grad():
-#             transcription = self.model(wav,language,"ctc")
-#         return transcription
+        return transcription

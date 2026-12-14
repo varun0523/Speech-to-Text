@@ -4,7 +4,6 @@
 
 <head>
 
-```
 <meta charset="UTF-8">
 
 <meta name="viewport"
@@ -656,6 +655,10 @@
                 Hindi
             </option>
 
+            <option value="en">
+                English
+            </option>
+
         </select>
 
     </div>
@@ -760,7 +763,7 @@
 <script>
 
 
-let mediaRecorder;
+{% comment %} let mediaRecorder;
 
 let audioChunks = [];
 
@@ -1020,7 +1023,346 @@ clearBtn.onclick = function () {
     status.innerText =
         "Ready to record";
 
+}; {% endcomment %}
+
+
+
+let liveWs = null;
+let audioStream = null;
+let audioContext = null;
+let microphone = null;
+let processor = null;
+let muteGain = null;
+
+let isRecording = false;
+let audioPacketCount = 0;
+
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
+const clearBtn = document.getElementById("clearBtn");
+
+const status = document.getElementById("status");
+const transcript = document.getElementById("transcript");
+
+const languageSelect = document.getElementById("language");
+const micCircle = document.getElementById("micCircle");
+
+
+// =============================================
+// STATUS DISPLAY
+// =============================================
+
+function updateStatus(message) {
+    status.innerText = message;
+}
+
+
+// =============================================
+// DISPLAY TRANSCRIPTION
+// =============================================
+
+function displayTranscription(text, language) {
+
+    if (!text || !text.trim()) return;
+
+    const placeholder = transcript.querySelector(".placeholder");
+
+    if (placeholder) {
+        transcript.innerHTML = "";
+    }
+
+    const line = document.createElement("p");
+
+    line.className = "transcript-line";
+    line.style.marginBottom = "12px";
+    line.textContent = text;
+
+    transcript.appendChild(line);
+
+    transcript.scrollTop = transcript.scrollHeight;
+
+    console.log("LIVE TRANSCRIPTION:", text);
+}
+
+
+// =============================================
+// WEBSOCKET CONNECTION
+// =============================================
+
+function connectWebSocket() {
+
+    return new Promise((resolve, reject) => {
+
+        const protocol =
+            window.location.protocol === "https:" ? "wss:" : "ws:";
+
+        const wsUrl =
+            `${protocol}//${window.location.host}/ws/live-audio/`;
+
+        liveWs = new WebSocket(wsUrl);
+
+        liveWs.onopen = () => {
+            console.log("WebSocket connected");
+            resolve();
+        };
+
+        liveWs.onmessage = (event) => {
+
+            const data = JSON.parse(event.data);
+
+            console.log("SERVER RESPONSE:", data);
+
+            if (data.type === "connection") {
+                updateStatus("Connected to transcription server");
+            }
+
+            else if (data.type === "started") {
+                updateStatus("Listening... Speak now");
+            }
+
+            else if (data.type === "transcription") {
+
+                displayTranscription(
+                    data.text,
+                    data.language
+                );
+
+                updateStatus(
+                    `Listening... | Inference: ${data.inference_time}s`
+                );
+            }
+
+            else if (data.type === "error") {
+
+                console.error(data.message);
+
+                updateStatus("Error: " + data.message);
+            }
+
+            else if (data.type === "summary") {
+
+                updateStatus("Recording completed");
+            }
+        };
+
+        liveWs.onerror = (error) => {
+            console.error("WebSocket error:", error);
+            reject(new Error("Unable to connect to transcription server"));
+        };
+
+        liveWs.onclose = () => {
+            console.log("WebSocket disconnected");
+        };
+
+    });
+}
+
+
+// =============================================
+// START RECORDING
+// =============================================
+
+startBtn.onclick = async function () {
+
+    if (isRecording) return;
+
+    try {
+
+        updateStatus("Connecting to server...");
+
+        startBtn.disabled = true;
+
+        await connectWebSocket();
+
+        // Get microphone
+        audioStream =
+            await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    channelCount: 1,
+                    echoCancellation: true,
+                    noiseSuppression: true
+                }
+            });
+
+        // Create audio context at 48 kHz
+        audioContext =
+            new AudioContext({ sampleRate: 48000 });
+
+        if (audioContext.sampleRate !== 48000) {
+            throw new Error(
+                `Expected 48000 Hz audio, got ${audioContext.sampleRate} Hz`
+            );
+        }
+
+        await audioContext.resume();
+
+        microphone =
+            audioContext.createMediaStreamSource(audioStream);
+
+        processor =
+            audioContext.createScriptProcessor(4096, 1, 1);
+
+        muteGain = audioContext.createGain();
+        muteGain.gain.value = 0;
+
+        audioPacketCount = 0;
+
+        // Capture and send audio continuously
+        processor.onaudioprocess = (event) => {
+
+            if (!isRecording ||
+                !liveWs ||
+                liveWs.readyState !== WebSocket.OPEN) {
+                return;
+            }
+
+            const input =
+                event.inputBuffer.getChannelData(0);
+
+            const audioData = new Float32Array(input);
+
+            liveWs.send(audioData.buffer);
+
+            audioPacketCount++;
+
+        };
+
+        microphone.connect(processor);
+        processor.connect(muteGain);
+        muteGain.connect(audioContext.destination);
+
+        // Start backend recording
+        liveWs.send(JSON.stringify({
+            type: "start",
+            language: languageSelect.value,
+            sample_rate: 48000
+        }));
+
+        isRecording = true;
+
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        languageSelect.disabled = true;
+
+        micCircle.classList.add("recording");
+
+        updateStatus("Starting microphone...");
+
+        transcript.innerHTML =
+            '<span class="placeholder">Listening to your voice...</span>';
+
+    }
+
+    catch (error) {
+
+        console.error("Recording error:", error);
+
+        updateStatus(error.message);
+
+        await cleanupAudio();
+
+        if (liveWs) {
+            liveWs.close();
+            liveWs = null;
+        }
+
+        startBtn.disabled = false;
+    }
 };
+
+
+// =============================================
+// STOP RECORDING
+// =============================================
+
+async function cleanupAudio() {
+
+    isRecording = false;
+
+    if (processor) {
+        processor.disconnect();
+        processor.onaudioprocess = null;
+        processor = null;
+    }
+
+    if (microphone) {
+        microphone.disconnect();
+        microphone = null;
+    }
+
+    if (muteGain) {
+        muteGain.disconnect();
+        muteGain = null;
+    }
+
+    if (audioStream) {
+
+        audioStream.getTracks().forEach(track => {
+            track.stop();
+        });
+
+        audioStream = null;
+    }
+
+    if (audioContext && audioContext.state !== "closed") {
+        await audioContext.close();
+    }
+
+    audioContext = null;
+
+    micCircle.classList.remove("recording");
+
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    languageSelect.disabled = false;
+}
+
+
+stopBtn.onclick = async function () {
+
+    if (!isRecording) return;
+
+    updateStatus("Finishing transcription...");
+
+    // Send stop before cleaning up the microphone
+    if (liveWs && liveWs.readyState === WebSocket.OPEN) {
+
+        liveWs.send(JSON.stringify({
+            type: "stop"
+        }));
+    }
+
+    await cleanupAudio();
+
+};
+
+
+// =============================================
+// CLEAR TRANSCRIPT
+// =============================================
+
+clearBtn.onclick = function () {
+
+    transcript.innerHTML =
+        '<span class="placeholder">' +
+        'Your transcription will appear here...' +
+        '</span>';
+
+    updateStatus(
+        isRecording ? "Listening... Speak now" : "Ready to record"
+    );
+
+};
+
+
+// =============================================
+// INITIAL STATE
+// =============================================
+
+stopBtn.disabled = true;
+
+updateStatus("Ready to record");
+
 
 
 </script>
@@ -1028,223 +1370,3 @@ clearBtn.onclick = function () {
 </body>
 
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-{% comment %} <!DOCTYPE html>
-
-<html>
-<head>
-<title>Speech To Text</title>
-<style>
-
-    body {
-        font-family: Arial, sans-serif;
-        max-width: 700px;
-        margin: 50px auto;
-    }
-
-    h1 {
-        margin-bottom: 25px;
-    }
-
-    label {
-        font-weight: bold;
-    }
-
-    select {
-        padding: 10px;
-        margin: 10px 0;
-        font-size: 16px;
-    }
-
-    button {
-        padding: 12px 20px;
-        margin-right: 10px;
-        cursor: pointer;
-        font-size: 15px;
-    }
-
-    button:disabled {
-        cursor: not-allowed;
-        opacity: 0.6;
-    }
-
-    #status {
-        margin-top: 20px;
-        font-weight: bold;
-    }
-
-    #transcript {
-        margin-top: 20px;
-        padding: 15px;
-        border: 1px solid #ccc;
-        min-height: 100px;
-        white-space: pre-wrap;
-        font-size: 18px;
-    }
-
-</style>
-
-
-</head>
-
-<body>
-<h1>Speech To Text</h1>
-
-<!-- Language Selection -->
-
-<label for="language">
-    Select Language:
-</label>
-
-<br>
-<select id="language">
-    <option value="te">
-        Telugu
-    </option>
-    <option value="hi">
-        Hindi
-    </option>
-</select>
-<br><br>
-
-
-<!-- Recording Buttons -->
-
-<button id="startBtn">
-    Start Recording
-</button>
-<button id="stopBtn" disabled>
-    Stop Recording
-</button>
-
-
-<!-- Status -->
-<div id="status">
-    Ready
-</div>
-
-<!-- Transcript -->
-<h3>
-    Transcript
-</h3>
-<div id="transcript">
-    Your transcript will appear here...
-</div>
-
-<script>
-let mediaRecorder;
-let audioChunks = [];
-
-const startBtn = document.getElementById("startBtn");
-const stopBtn = document.getElementById("stopBtn");
-
-const status = document.getElementById("status");
-const transcript = document.getElementById("transcript");
-
-const languageSelect =
-    document.getElementById("language");
-
-
-startBtn.onclick = async function () {
-    try {
-        const stream =await navigator.mediaDevices.getUserMedia({audio: true});
-        audioChunks = [];
-        mediaRecorder =new MediaRecorder(stream);
-
-        mediaRecorder.ondataavailable =
-            function (event) {
-                if (event.data.size > 0) {
-                    audioChunks.push(event.data);
-                }
-            };
-
-
-        mediaRecorder.onstop =
-            async function () {
-                status.innerText ="Processing audio...";
-                transcript.innerText ="Please wait...";
-                const audioBlob =
-                    new Blob(audioChunks,
-                        {
-                            type: "audio/webm"
-                        }
-                    );
-
-                console.log("Audio size:",audioBlob.size,"bytes");
-                const formData =new FormData();
-                formData.append("audio",audioBlob,"recording.webm");
-                const selectedLanguage =languageSelect.value;
-                formData.append("language",selectedLanguage);
-                console.log("Language:",selectedLanguage);
-
-                try {
-                    const response =
-                        await fetch("/api/speechtotext/",
-                            {
-                                method: "POST",
-                                body: formData
-                            }
-                        );
-
-
-                    const data =await response.json();
-                    console.log("Django response:",data);
-
-                    if (response.ok) {
-                        transcript.innerText =data.text || "No transcription returned.";
-                        status.innerText ="Transcription completed";
-
-                    }
-
-                    else {
-                        transcript.innerText =data.error ||"Transcription failed.";
-                        status.innerText ="Error";
-                    }
-
-                } catch (error) {
-                    console.error("Request error:",error);
-                    transcript.innerText ="Unable to connect to Django.";
-                    status.innerText ="Connection Error";
-                }
-            };
-
-        mediaRecorder.start();
-        startBtn.disabled = true;
-        stopBtn.disabled = false;
-        languageSelect.disabled = true;
-        status.innerText ="Recording... Speak now";
-        transcript.innerText ="Listening...";
-    }
-    catch (error) {
-        console.error("Microphone error:", error);
-        status.innerText ="Microphone permission denied or unavailable.";}
-};
-
-
-
-stopBtn.onclick = function () {
-    if (mediaRecorder) {
-        mediaRecorder.stop();
-        mediaRecorder.stream.getTracks().forEach(track => track.stop());
-        startBtn.disabled = false;
-        stopBtn.disabled = true;
-        languageSelect.disabled = false;
-        status.innerText ="Processing audio...";
-    }
-};
-
-</script>
-</body>
-</html> {% endcomment %}

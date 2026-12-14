@@ -28,7 +28,7 @@ def speechtotext(request):
             status=400
         )
 
-    if language not in ["te", "hi"]:
+    if language not in ["te", "hi", "en", "ta", "kn", "ml", "mr", "gu", "pa", "or", "as", "bn"]:
         return Response(
             {
                 "success": False,
@@ -59,71 +59,3 @@ def speechtotext(request):
 
 
 
-# @api_view(["POST"])
-# @parser_classes([MultiPartParser, FormParser])
-# def transcribe_audio(request):
-
-#     audio_file = request.FILES.get("audio")
-
-#     if not audio_file:
-#         return Response({
-#             "status": "error",
-#             "message": "Audio file is required"
-#         }, status=400)
-
-#     try:
-#         result = whisper_service.transcribe(audio_file)
-
-#         return Response({
-#             "status": "success",
-#             "language": result["language"],
-#             "text": result["text"]
-#         })
-
-#     except Exception as e:
-#         return Response({
-#             "status": "error",
-#             "message": str(e)
-#         }, status=500)
-
-
-
-
-
-# # @api_view(["POST"])
-# # @parser_classes([MultiPartParser, FormParser])
-# # def transcribe_audio(request):
-# #     audio_file = request.FILES.get("audio")
-# #     language = request.POST.get("language")
-
-# #     if not audio_file:
-# #         return Response({
-# #             "status": "error",
-# #             "message": "Audio file is required"
-# #         }, status=400)
-
-# #     if language not in ["en", "hi", "te"]:
-# #         return Response({
-# #             "status": "error",
-# #             "message": "Supported languages: en, hi, te"
-# #         }, status=400)
-
-# #     try:
-
-# #         result = whisper_service.transcribe(
-# #             audio_file,
-# #             language
-# #         )
-
-# #         return Response({
-# #             "status": "success",
-# #             "language": result["language"],
-# #             "text": result["text"]
-# #         })
-
-# #     except Exception as e:
-
-# #         return Response({
-# #             "status": "error",
-# #             "message": str(e)
-# #         }, status=500)
